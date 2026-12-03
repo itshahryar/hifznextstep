@@ -99,10 +99,10 @@ export default function HeroSection() {
 
           {/* Right Column: Stepped 3D Book Cards Cascade */}
           <div className="relative lg:col-span-6">
-            {/* Soft ambient glow behind the stepped cards */}
+            {/* Soft ambient glow behind the stepped cards (desktop only to save mobile GPU) */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -inset-4 rounded-3xl opacity-70 blur-2xl"
+              className="pointer-events-none absolute -inset-4 hidden rounded-3xl opacity-70 blur-2xl sm:block"
               style={{
                 background:
                   "radial-gradient(circle at 60% 45%, rgba(37, 99, 235, 0.12), transparent 65%)",
@@ -128,7 +128,7 @@ export default function HeroSection() {
                     <a
                       href={book.pdfUrl}
                       download
-                      className="group relative flex w-full items-center justify-between gap-3.5 rounded-2xl border border-slate-200/80 bg-white/95 p-4 text-left backdrop-blur-sm shadow-[0_18px_40px_-14px_rgba(15,23,42,0.12),0_4px_12px_-4px_rgba(15,23,42,0.05),inset_0_1px_0_rgba(255,255,255,0.95)] transition-all duration-300 sm:p-4.5 sm:[transform:rotateX(4deg)_rotateY(-6deg)_rotateZ(-1.5deg)] hover:z-40 hover:-translate-y-1.5 hover:border-[#2563EB]/45 hover:shadow-[0_26px_50px_-14px_rgba(29,78,216,0.22),0_6px_16px_-4px_rgba(15,23,42,0.08)] sm:hover:[transform:rotateX(0deg)_rotateY(0deg)_rotateZ(0deg)_translateY(-6px)] focus:outline-none"
+                      className="group relative flex w-full items-center justify-between gap-3.5 rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-[0_18px_40px_-14px_rgba(15,23,42,0.12),0_4px_12px_-4px_rgba(15,23,42,0.05),inset_0_1px_0_rgba(255,255,255,0.95)] transition-all duration-300 sm:p-4.5 sm:[transform:rotateX(4deg)_rotateY(-6deg)_rotateZ(-1.5deg)] hover:z-40 hover:-translate-y-1.5 hover:border-[#2563EB]/45 hover:shadow-[0_26px_50px_-14px_rgba(29,78,216,0.22),0_6px_16px_-4px_rgba(15,23,42,0.08)] sm:hover:[transform:rotateX(0deg)_rotateY(0deg)_rotateZ(0deg)_translateY(-6px)] focus:outline-none"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl border border-blue-200/80 bg-[#EFF6FF] text-[#2563EB] transition-colors duration-200 group-hover:border-[#1D4ED8] group-hover:bg-[#1D4ED8] group-hover:text-white">

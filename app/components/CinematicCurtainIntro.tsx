@@ -13,23 +13,17 @@ const PARTICLES = [
   { label: "√", kind: "math" },
   { label: "∞", kind: "math" },
   { label: "∆", kind: "math" },
-  { label: "∫", kind: "math" },
-  { label: "÷", kind: "math" },
   // Sciences
   { label: "⚛", kind: "science" },
   { label: "⚗", kind: "science" },
   { label: "🧬", kind: "science" },
   { label: "⚡", kind: "science" },
   { label: "🔬", kind: "science" },
-  { label: "✦", kind: "science" },
   // English
   { label: "A", kind: "english" },
-  { label: "B", kind: "english" },
   { label: "E", kind: "english" },
   { label: "Q", kind: "english" },
   { label: "R", kind: "english" },
-  { label: "S", kind: "english" },
-  { label: "W", kind: "english" },
   { label: "Z", kind: "english" },
 ] as const;
 
@@ -123,6 +117,8 @@ export default function CinematicCurtainIntro() {
     triggeredRef.current = true;
     setDragging(false);
 
+    // Reveal main app behind curtains & persist first-visit flag
+    document.documentElement.classList.remove("aha-intro-pending");
     try {
       window.localStorage.setItem(STORAGE_KEY, "true");
     } catch {
@@ -132,6 +128,7 @@ export default function CinematicCurtainIntro() {
     swayTweenRef.current?.kill();
 
     const tl = gsap.timeline({
+      defaults: { force3D: true },
       onComplete: () => {
         document.body.style.overflow = "";
         setShouldShow(false);
@@ -144,82 +141,84 @@ export default function CinematicCurtainIntro() {
         uiRef.current,
         {
           opacity: 0,
-          y: 32,
-          duration: 0.65,
+          y: 28,
+          duration: 0.55,
           ease: "power2.in",
         },
         0
       );
     }
 
-    // 2. Pull both royal-blue curtains sideways with realistic fabric compression
+    // 2. Pull both royal-blue curtains sideways with GPU-accelerated fabric compression
     if (leftCurtainRef.current && rightCurtainRef.current) {
       tl.to(
         leftCurtainRef.current,
         {
           xPercent: -102,
           scaleX: 0.55,
-          duration: 1.7,
+          duration: 1.5,
           ease: "power3.inOut",
         },
-        0.18
+        0.14
       );
       tl.to(
         rightCurtainRef.current,
         {
           xPercent: 102,
           scaleX: 0.55,
-          duration: 1.7,
+          duration: 1.5,
           ease: "power3.inOut",
         },
-        0.18
+        0.14
       );
     }
 
-    // 3. Release Math, Science & English butterfly particles
-    particlesRef.current.forEach((el, i) => {
-      if (!el) return;
-      const spreadX = (Math.random() - 0.5) * (window.innerWidth * 0.78);
-      const driftY = -120 - Math.random() * (window.innerHeight * 0.55);
-      const flutterRot = (Math.random() - 0.5) * 90;
-      const delay = 0.12 + (i % 7) * 0.05;
-
-      gsap.set(el, {
+    // 3. Release Math, Science & English butterfly particles in one lightweight batch
+    const validParticles = particlesRef.current.filter(Boolean) as HTMLSpanElement[];
+    if (validParticles.length > 0) {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      gsap.set(validParticles, {
         opacity: 0,
-        scale: 0.4,
-        x: (Math.random() - 0.5) * 40,
-        y: (Math.random() - 0.5) * 60,
+        scale: 0.45,
+        x: () => (Math.random() - 0.5) * 40,
+        y: () => (Math.random() - 0.5) * 40,
       });
 
-      const pTl = gsap.timeline({ delay });
-      pTl
-        .to(el, {
+      tl.to(
+        validParticles,
+        {
           opacity: 0.95,
-          scale: 0.9 + Math.random() * 0.4,
-          duration: 0.35,
+          scale: () => 0.85 + Math.random() * 0.35,
+          duration: 0.32,
+          stagger: 0.025,
           ease: "power2.out",
-        })
+        },
+        0.1
+      )
         .to(
-          el,
+          validParticles,
           {
-            x: spreadX,
-            y: driftY,
-            rotation: flutterRot,
-            duration: 1.9 + Math.random() * 0.8,
+            x: () => (Math.random() - 0.5) * (vw * 0.72),
+            y: () => -110 - Math.random() * (vh * 0.48),
+            rotation: () => (Math.random() - 0.5) * 80,
+            duration: 1.55,
+            stagger: 0.025,
             ease: "sine.out",
           },
-          0
+          0.1
         )
         .to(
-          el,
+          validParticles,
           {
             opacity: 0,
-            duration: 0.65,
+            duration: 0.5,
+            stagger: 0.02,
             ease: "power1.in",
           },
-          ">-0.65"
+          1.15
         );
-    });
+    }
 
     // 4. Fade container cleanly at the end
     if (containerRef.current) {
@@ -227,10 +226,10 @@ export default function CinematicCurtainIntro() {
         containerRef.current,
         {
           opacity: 0,
-          duration: 0.25,
+          duration: 0.2,
           ease: "none",
         },
-        1.8
+        1.55
       );
     }
   };

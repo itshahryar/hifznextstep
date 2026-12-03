@@ -1,65 +1,61 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 
 /**
  * Animated bridge illustration for Section 02.
- * The bridge arch & deck periodically lift (disconnecting) and drop back down
- * to "hit" and energize the right-side books like an electrical connection.
+ * Pauses its cycle when off-screen and avoids expensive SVG blur/shadow filters
+ * for smooth 60fps performance on mobile devices.
  */
 export default function BridgeIllustration() {
+  const svgRef = useRef<SVGSVGElement>(null);
   const [connected, setConnected] = useState(true);
+  const [inView, setInView] = useState(false);
 
   useEffect(() => {
-    // Cycle: connected (2.4s) -> lifted/disconnected (1.2s) -> snap down & energize
+    const el = svgRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { rootMargin: "100px 0px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!inView) return;
     const interval = setInterval(() => {
       setConnected((prev) => !prev);
     }, 2200);
     return () => clearInterval(interval);
-  }, []);
+  }, [inView]);
 
   return (
     <svg
+      ref={svgRef}
       xmlns="http://www.w3.org/2000/svg"
       viewBox="110 150 980 510"
-      className="w-full max-w-[310px] select-none overflow-visible"
+      className="w-full max-w-[310px] select-none overflow-visible drop-shadow-[0_10px_18px_rgba(15,23,42,0.08)]"
       role="img"
       aria-label="Animated academic bridge connecting foundational and secondary books"
     >
-      <defs>
-        <filter id="bridge-shadow" x="-30%" y="-40%" width="160%" height="220%">
-          <feDropShadow
-            dx="0"
-            dy="12"
-            stdDeviation="12"
-            floodColor="#0f172a"
-            floodOpacity="0.14"
-          />
-        </filter>
-        <filter id="electric-glow" x="-40%" y="-40%" width="180%" height="180%">
-          <feGaussianBlur stdDeviation="6" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
 
       {/* Left Book Stack (Foundational - always grounded) */}
-      <g filter="url(#bridge-shadow)">
+      <g>
         <rect x="137" y="560" width="260" height="70" rx="12" fill="#ffffff" stroke="#cfdcff" strokeWidth="2" />
         <rect x="137" y="560" width="26" height="70" rx="12" fill="#0f172a" />
         <rect x="351" y="586" width="30" height="5" rx="2.5" fill="#cfdcff" />
         <rect x="351" y="599" width="20" height="5" rx="2.5" fill="#cfdcff" />
       </g>
-      <g filter="url(#bridge-shadow)">
+      <g>
         <rect x="153" y="490" width="240" height="70" rx="12" fill="#eaf0ff" stroke="#cfdcff" strokeWidth="2" />
         <rect x="153" y="490" width="26" height="70" rx="12" fill="#2563eb" />
         <rect x="347" y="516" width="30" height="5" rx="2.5" fill="#ffffff" />
         <rect x="347" y="529" width="20" height="5" rx="2.5" fill="#ffffff" />
       </g>
-      <g filter="url(#bridge-shadow)">
+      <g>
         <rect x="157" y="420" width="220" height="70" rx="12" fill="#ffffff" stroke="#cfdcff" strokeWidth="2" />
         <rect x="157" y="420" width="26" height="70" rx="12" fill="#0f172a" />
         <rect x="331" y="446" width="30" height="5" rx="2.5" fill="#cfdcff" />
@@ -67,7 +63,7 @@ export default function BridgeIllustration() {
       </g>
 
       {/* Right Book Stack (Energizes when bridge connects, dims when bridge lifts) */}
-      <g filter="url(#bridge-shadow)">
+      <g>
         <motion.rect
           x="803"
           y="560"
@@ -94,7 +90,7 @@ export default function BridgeIllustration() {
         <rect x="1017" y="599" width="20" height="5" rx="2.5" fill="#ffffff" />
       </g>
 
-      <g filter="url(#bridge-shadow)">
+      <g>
         <motion.rect
           x="802"
           y="490"
@@ -121,7 +117,7 @@ export default function BridgeIllustration() {
         <rect x="1006" y="529" width="20" height="5" rx="2.5" fill="#cfdcff" />
       </g>
 
-      <g filter="url(#bridge-shadow)">
+      <g>
         <motion.rect
           x="813"
           y="420"
@@ -172,7 +168,6 @@ export default function BridgeIllustration() {
         fill="none"
         stroke="#38bdf8"
         strokeWidth="3"
-        filter="url(#electric-glow)"
         initial={false}
         animate={
           connected
@@ -220,7 +215,6 @@ export default function BridgeIllustration() {
             stroke="#38bdf8"
             strokeWidth="6"
             strokeLinecap="round"
-            filter="url(#electric-glow)"
             strokeDasharray="60 500"
             initial={{ strokeDashoffset: 560, opacity: 0.9 }}
             animate={{ strokeDashoffset: -60, opacity: [0.9, 1, 0] }}
@@ -229,7 +223,7 @@ export default function BridgeIllustration() {
         )}
 
         {/* Bridge Deck */}
-        <g filter="url(#bridge-shadow)">
+        <g>
           <motion.rect
             x="392"
             y="416"

@@ -44,6 +44,24 @@ body {
   font-family: var(--font-sans);
 }
 
+/* Prevent main app flash before first-visit GSAP curtain intro hydrates */
+html.aha-intro-pending body {
+  overflow: hidden;
+}
+
+html.aha-intro-pending #aha-main-app {
+  opacity: 0;
+  pointer-events: none;
+}
+
+html.aha-intro-pending::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  background: linear-gradient(175deg, #061233 0%, #0F296E 36%, #1D4ED8 68%, #0B1D4A 100%);
+}
+
 .book-cover-minimal {
   box-shadow:
     inset 8px 0 12px -8px rgba(15, 23, 42, 0.2),

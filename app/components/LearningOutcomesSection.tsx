@@ -1,21 +1,50 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { FadeInUp, StaggerContainer, StaggerItem } from "./MotionPrimitives";
 
 /**
- * Dual-buffer seamless looping video that crossfades 0.4s before the end
- * so videos whose start/end frames don't match (or have keyframe seek lag)
- * repeat smoothly without a visible jump or glitch.
+ * Viewport-gated dual-buffer seamless looping video.
+ * Lazy-loads only when near the viewport and pauses when off-screen,
+ * keeping mobile memory and CPU/GPU usage minimal.
  */
 function SeamlessLoopVideo({ src }: { src: string }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(false);
   const [active, setActive] = useState<0 | 1>(0);
   const refs = [useRef<HTMLVideoElement>(null), useRef<HTMLVideoElement>(null)];
   const switchingRef = useRef(false);
 
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setInView(entry.isIntersecting);
+      },
+      { rootMargin: "250px 0px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const activeVideo = refs[active].current;
+    const idleVideo = refs[active === 0 ? 1 : 0].current;
+    if (!activeVideo) return;
+
+    if (inView) {
+      activeVideo.play().catch(() => {});
+    } else {
+      activeVideo.pause();
+      idleVideo?.pause();
+    }
+  }, [inView, active]);
+
   const handleTimeUpdate = (index: 0 | 1) => {
-    if (index !== active || switchingRef.current) return;
+    if (!inView || index !== active || switchingRef.current) return;
     const current = refs[index].current;
     if (!current || !current.duration || Number.isNaN(current.duration)) return;
 
@@ -28,23 +57,26 @@ function SeamlessLoopVideo({ src }: { src: string }) {
         next.play().catch(() => {});
         setActive(nextIndex);
         setTimeout(() => {
+          current.pause();
           switchingRef.current = false;
-        }, 500);
+        }, 380);
       }
     }
   };
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#0F172A]">
+    <div
+      ref={containerRef}
+      className="relative h-full w-full overflow-hidden bg-[#0F172A]"
+    >
       {([0, 1] as const).map((idx) => (
         <video
           key={idx}
           ref={refs[idx]}
-          src={src}
-          autoPlay={idx === 0}
+          src={inView ? src : undefined}
           muted
           playsInline
-          preload="auto"
+          preload={inView ? "metadata" : "none"}
           aria-hidden="true"
           onTimeUpdate={() => handleTimeUpdate(idx)}
           className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 group-hover:scale-[1.04] ${

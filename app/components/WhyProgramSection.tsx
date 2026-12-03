@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef } from "react";
 import { Brain, Clock, FileCheck2, Layers } from "lucide-react";
 import { FadeInUp, StaggerContainer, StaggerItem } from "./MotionPrimitives";
 
@@ -41,45 +41,45 @@ interface BenefitCardProps {
 
 function Benefit3DCard({ item }: BenefitCardProps) {
   const Icon = item.icon;
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
+  const cardRef = useRef<HTMLDivElement>(null);
+  const spotlightRef = useRef<HTMLDivElement>(null);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
+    const card = cardRef.current;
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width;
     const y = (e.clientY - rect.top) / rect.height;
-    setTilt({
-      rx: (0.5 - y) * 8,
-      ry: (x - 0.5) * 10,
-      gx: x * 100,
-      gy: y * 100,
-      active: true,
-    });
+    const rx = (0.5 - y) * 8;
+    const ry = (x - 0.5) * 10;
+    card.style.transition = "transform 80ms ease-out, box-shadow 200ms ease, border-color 200ms ease";
+    card.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) translateZ(0)`;
+    if (spotlightRef.current) {
+      spotlightRef.current.style.background = `radial-gradient(240px circle at ${x * 100}% ${y * 100}%, rgba(37, 99, 235, 0.08), transparent 70%)`;
+    }
   };
 
   const handleMouseLeave = () => {
-    setTilt({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
+    const card = cardRef.current;
+    if (!card) return;
+    card.style.transition =
+      "transform 380ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 250ms ease, border-color 250ms ease";
+    card.style.transform = "rotateX(0deg) rotateY(0deg) translateZ(0)";
   };
 
   return (
     <div className="[perspective:1000px]">
       <div
+        ref={cardRef}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
-        style={{
-          transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) translateZ(0)`,
-          transition: tilt.active
-            ? "transform 80ms ease-out, box-shadow 200ms ease, border-color 200ms ease"
-            : "transform 380ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 250ms ease, border-color 250ms ease",
-        }}
         className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_10px_24px_-8px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)] hover:border-[#2563EB]/45 hover:shadow-[0_20px_40px_-14px_rgba(29,78,216,0.22),0_4px_12px_-2px_rgba(15,23,42,0.06)] [transform-style:preserve-3d]"
       >
         {/* Subtle 3D specular spotlight */}
         <div
+          ref={spotlightRef}
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-          style={{
-            background: `radial-gradient(240px circle at ${tilt.gx}% ${tilt.gy}%, rgba(37, 99, 235, 0.08), transparent 70%)`,
-          }}
         />
 
         {/* Top row: 3D extruded icon pedestal + step index */}
